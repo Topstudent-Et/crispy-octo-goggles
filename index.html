@@ -2,270 +2,146 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>WORLD GAME V13 - ELITE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WORLD GAME V14 - DESIGN ONLY</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Inter:wght@400;700;900&display=swap');
-        body { background: #000; color: #fff; font-family: 'Inter', sans-serif; overflow: hidden; margin: 0; }
+        body { background: #000; color: #fff; font-family: 'Inter', sans-serif; margin: 0; }
         .font-game { font-family: 'Orbitron', sans-serif; }
-        
-        /* Game View */
-        .game-view { position: relative; height: 300px; background: radial-gradient(circle at bottom left, #2a0505, #000); border-radius: 25px; margin: 12px; border: 1px solid #1a1a1a; overflow: hidden; }
-        #multiplier { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-size: 4rem; font-weight: 900; z-index: 10; font-family: 'Orbitron'; }
-        #plane { position: absolute; font-size: 3rem; z-index: 20; transition: all 0.1s linear; transform: rotate(-15deg); filter: drop-shadow(0 0 10px #f00); }
-        #trail-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; }
 
-        /* Controls: Left (Amount) | Right (BET) */
-        .bet-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; padding: 0 12px; margin-bottom: 10px; height: 100px; }
-        .amt-box { background: #050505; border-radius: 18px; border: 1.5px solid #1a1a1a; display: flex; flex-direction: column; justify-content: center; padding: 8px; }
-        .btn-bet { background: linear-gradient(180deg, #28a745, #1e7e34); border-radius: 18px; font-weight: 900; font-size: 1.4rem; border-bottom: 4px solid #145523; color: white; transition: 0.1s; }
-        .btn-bet:active { transform: translateY(2px); border-bottom-width: 1px; }
-        .btn-cash { background: linear-gradient(180deg, #ffc107, #d39e00) !important; color: #000 !important; border-bottom: 4px solid #916c00 !important; }
+        /* Game Animation (CSS Only) */
+        .game-view { 
+            position: relative; height: 300px; 
+            background: radial-gradient(circle at bottom left, #2a0505, #000); 
+            border-radius: 25px; margin: 12px; border: 1px solid #1a1a1a; overflow: hidden; 
+        }
+        .plane-anim {
+            position: absolute; font-size: 3rem; bottom: 10%; left: 10%;
+            animation: fly 5s infinite linear;
+        }
+        @keyframes fly {
+            0% { bottom: 10%; left: 10%; transform: rotate(-15deg); }
+            80% { bottom: 60%; left: 70%; transform: rotate(-25deg); opacity: 1; }
+            90% { bottom: 65%; left: 75%; transform: scale(1.2); opacity: 0; }
+            100% { bottom: 10%; left: 10%; opacity: 0; }
+        }
 
-        .page { display: none; height: 100vh; overflow-y: auto; padding-bottom: 110px; }
-        .active-page { display: block; }
-        
         /* Podium Styles */
-        .podium-1 { background: linear-gradient(to top, rgba(234,179,8,0.2), transparent); border-t-4 border-yellow-500; }
-        .crown-animate { animation: float 1.5s infinite ease-in-out; }
-        @keyframes float { 0%, 100% { transform: translateY(0) scale(1.1); } 50% { transform: translateY(-10px) scale(1.2); } }
-        
-        ::-webkit-scrollbar { display: none; }
+        .podium-1 { 
+            background: linear-gradient(to top, rgba(234,179,8,0.2), transparent); 
+            border-top: 4px solid #eab308; 
+        }
+        .crown-animate { animation: crown-float 1.5s infinite ease-in-out; }
+        @keyframes crown-float {
+            0%, 100% { transform: translate(-50%, 0) scale(1); }
+            50% { transform: translate(-50%, -10px) scale(1.1); }
+        }
+
+        /* Nav & Tabs */
+        .nav-fixed { position: fixed; bottom: 0; width: 100%; height: 80px; background: #000; border-top: 1px solid #1a1a1a; display: flex; justify-content: space-around; align-items: center; padding-bottom: 20px; }
     </style>
 </head>
-<body class="bg-black">
+<body class="bg-black pb-24">
 
-    <header class="flex justify-between items-center p-4 border-b border-zinc-900 bg-black sticky top-0 z-[1000]">
-        <div class="font-game text-red-600 italic text-xl tracking-tighter">WORLD GAME</div>
-        <div onclick="showPage('wallet')" class="bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800 flex items-center gap-2 active:scale-95 transition">
-            <span id="topBal" class="font-black text-sm text-green-500">0.00</span>
+    <header class="flex justify-between items-center p-4 border-b border-zinc-900 sticky top-0 bg-black z-50">
+        <div class="font-game text-red-600 italic text-xl">WORLD GAME</div>
+        <div class="bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800 flex items-center gap-2">
+            <span class="font-black text-sm text-green-500">1,250.00</span>
             <i class="fas fa-wallet text-zinc-600 text-xs"></i>
         </div>
     </header>
 
-    <div id="playPage" class="page active-page">
-        <div class="game-view">
-            <canvas id="trail-canvas"></canvas>
-            <div id="multiplier">1.00x</div>
-            <div id="plane" style="left: 10%; bottom: 10%;">✈️</div>
-            <div id="crashAlert" class="absolute inset-0 bg-black/95 hidden flex flex-col items-center justify-center z-50 animate-pulse">
-                <h1 id="crashVal" class="text-red-600 font-game text-6xl">1.00x</h1>
-                <p class="text-zinc-500 font-bold text-[10px] uppercase tracking-widest">Flew Away</p>
-            </div>
+    <div class="game-view">
+        <div class="absolute inset-0 flex items-center justify-center">
+            <h1 class="font-game text-6xl opacity-20">2.45x</h1>
         </div>
-
-        <div class="bet-row">
-            <div class="amt-box">
-                <div class="flex items-center justify-between mb-2 px-2">
-                    <button onclick="adj(1,-10)" class="w-8 h-8 bg-zinc-800 rounded-lg font-bold">-</button>
-                    <input type="number" id="a1" value="10" class="w-16 bg-transparent text-center font-black text-xl outline-none">
-                    <button onclick="adj(1,10)" class="w-8 h-8 bg-zinc-800 rounded-lg">+</button>
-                </div>
-                <div class="flex gap-1 px-1">
-                    <button onclick="setA(1,2)" class="flex-1 bg-zinc-800 py-1 rounded text-[9px] font-bold">X2</button>
-                    <button onclick="setA(1,10)" class="flex-1 bg-zinc-800 py-1 rounded text-[9px] font-bold">MAX</button>
-                </div>
-            </div>
-            <button id="b1" onclick="handleBet(1)" class="btn-bet">BET</button>
-        </div>
-
-        <div class="bet-row">
-            <div class="amt-box">
-                <div class="flex items-center justify-between mb-2 px-2">
-                    <button onclick="adj(2,-10)" class="w-8 h-8 bg-zinc-800 rounded-lg">-</button>
-                    <input type="number" id="a2" value="20" class="w-16 bg-transparent text-center font-black text-xl outline-none">
-                    <button onclick="adj(2,10)" class="w-8 h-8 bg-zinc-800 rounded-lg">+</button>
-                </div>
-                <div class="flex gap-1 px-1">
-                    <button onclick="setA(2,2)" class="flex-1 bg-zinc-800 py-1 rounded text-[9px] font-bold">X2</button>
-                    <button onclick="setA(2,10)" class="flex-1 bg-zinc-800 py-1 rounded text-[9px] font-bold">MAX</button>
-                </div>
-            </div>
-            <button id="b2" onclick="handleBet(2)" class="btn-bet">BET</button>
-        </div>
+        <div class="plane-anim">✈️</div>
     </div>
 
-    <div id="walletPage" class="page p-5">
-        <div class="bg-zinc-900 rounded-3xl p-6 border border-zinc-800 mb-6 text-center">
-            <p class="text-zinc-500 text-xs mb-1">Total Balance</p>
-            <h1 id="wBal" class="text-4xl font-game text-green-500">0.00</h1>
-        </div>
-        <div class="grid grid-cols-2 gap-3 mb-6">
-            <button onclick="setWTab('D')" id="btnD" class="py-3.5 bg-red-600 rounded-xl font-black text-xs">DEPOSIT</button>
-            <button onclick="setWTab('W')" id="btnW" class="py-3.5 bg-zinc-800 rounded-xl font-black text-xs text-zinc-400">WITHDRAW</button>
-        </div>
-        <div id="dSec" class="space-y-3">
-            <div class="bg-black p-4 rounded-xl border border-zinc-800 flex justify-between items-center">
-                <div><p class="text-blue-500 font-bold text-xs">CBE: 1000179571815</p><p class="text-[10px] text-zinc-400">DAWIT FIKADU</p></div>
-                <i class="fas fa-copy text-zinc-600"></i>
-            </div>
-            <div class="bg-black p-4 rounded-xl border border-zinc-800 flex justify-between items-center">
-                <div><p class="text-orange-500 font-bold text-xs">Abyssinia: 165097254</p><p class="text-[10px] text-zinc-400">DAWIT FIKADU</p></div>
-                <i class="fas fa-copy text-zinc-600"></i>
-            </div>
-        </div>
-    </div>
-
-    <div id="topPage" class="page p-5">
-        <h3 class="text-center font-game text-yellow-500 mb-12 italic tracking-widest">TOP CHAMPIONS</h3>
+    <div class="p-5">
+        <h3 class="text-center font-game text-yellow-500 mb-16 italic tracking-widest">TOP CHAMPIONS</h3>
         
         <div class="flex justify-center items-end gap-2 mb-10 h-44">
             <div class="w-1/3 bg-zinc-900 h-28 rounded-t-3xl text-center p-3 relative border border-zinc-800">
                 <span class="absolute -top-10 left-1/2 -translate-x-1/2 text-4xl">🥈</span>
                 <p class="text-[9px] font-bold text-zinc-300">Sara Solomon</p>
-                <p class="text-green-500 font-black text-xs">112,400</p>
+                <p class="text-green-400 font-black text-xs">112,400</p>
             </div>
+            
             <div class="w-1/3 podium-1 h-36 rounded-t-3xl text-center p-3 relative">
-                <span class="absolute -top-16 left-1/2 -translate-x-1/2 text-6xl crown-animate">👑</span>
-                <p id="top1Name" class="text-[11px] font-black text-yellow-500 uppercase mt-4">Dai Fikadu</p>
+                <span class="absolute -top-16 left-1/2 crown-animate text-6xl">👑</span>
+                <p class="text-[11px] font-black text-yellow-500 uppercase mt-4">Dai Fikadu</p>
                 <p class="text-sm font-black text-white">285,500</p>
             </div>
+            
             <div class="w-1/3 bg-zinc-900 h-24 rounded-t-3xl text-center p-3 relative border border-zinc-800">
                 <span class="absolute -top-10 left-1/2 -translate-x-1/2 text-4xl">🥉</span>
                 <p class="text-[9px] font-bold text-zinc-300">Yonas Abel</p>
-                <p class="text-green-500 font-black text-xs">84,100</p>
+                <p class="text-green-400 font-black text-xs">84,100</p>
             </div>
         </div>
 
-        <div id="winnersList" class="space-y-3">
+        <div class="space-y-3">
+            <div class="bg-zinc-900/40 p-4 rounded-xl flex justify-between border border-zinc-900">
+                <span class="text-xs font-bold text-zinc-400">#4 Hana Girma</span>
+                <span class="text-green-500 font-black text-xs">62,000 ETB</span>
             </div>
+            <div class="bg-zinc-900/40 p-4 rounded-xl flex justify-between border border-zinc-900">
+                <span class="text-xs font-bold text-zinc-400">#5 Kaleb Efrem</span>
+                <span class="text-green-500 font-black text-xs">45,200 ETB</span>
+            </div>
+        </div>
     </div>
 
-    <div id="profilePage" class="page p-8 text-center">
-        <div class="relative w-28 h-28 mx-auto mb-4">
-            <img id="uPic" src="https://via.placeholder.com/150" class="w-full h-full rounded-full border-2 border-red-600 object-cover p-0.5">
-            <i class="fas fa-check-circle absolute bottom-1 right-2 text-blue-500 text-3xl bg-black rounded-full"></i>
-        </div>
-        <h2 id="uName" class="font-black text-2xl mb-1 italic">PLAYER</h2>
-        <p class="text-zinc-600 text-[10px] mb-8 font-bold tracking-widest">VERIFIED USER</p>
-        
-        <div class="bg-zinc-900 p-5 rounded-2xl border border-zinc-800 text-left mb-6">
-            <p class="text-yellow-500 font-black text-[10px] mb-2 uppercase">Invite Friends</p>
-            <div class="bg-black p-3 rounded-lg border border-zinc-800 flex justify-between items-center">
-                <p class="text-[9px] text-blue-400 truncate">t.me/world_all_gamesbot?start=refDai</p>
-                <i class="fas fa-copy text-zinc-600"></i>
+    <div class="p-5 space-y-4">
+        <div class="bg-zinc-900 p-5 rounded-2xl border border-zinc-800">
+            <p class="text-red-500 font-black text-[10px] mb-4 uppercase">Deposit Accounts</p>
+            <div class="space-y-3">
+                <div class="bg-black p-4 rounded-xl border border-zinc-800 flex justify-between items-center">
+                    <div>
+                        <p class="text-blue-500 font-bold text-xs uppercase">CBE</p>
+                        <p class="font-black">1000179571815</p>
+                        <p class="text-[10px] text-zinc-500 italic">Dawit Fikadu</p>
+                    </div>
+                    <i class="fas fa-copy text-zinc-700"></i>
+                </div>
+                <div class="bg-black p-4 rounded-xl border border-zinc-800 flex justify-between items-center">
+                    <div>
+                        <p class="text-orange-500 font-bold text-xs uppercase">Abyssinia</p>
+                        <p class="font-black">165097254</p>
+                        <p class="text-[10px] text-zinc-500 italic">Dawit Fikadu</p>
+                    </div>
+                    <i class="fas fa-copy text-zinc-700"></i>
+                </div>
             </div>
         </div>
-        <a href="https://t.me/Dawit_Fikadu21" class="block bg-zinc-800 py-4 rounded-2xl font-black text-xs uppercase border border-zinc-700 text-zinc-300">Contact Admin</a>
     </div>
 
-    <nav class="fixed bottom-0 w-full h-20 bg-black border-t border-zinc-900 flex justify-around items-center z-[2000] pb-4">
-        <div onclick="showPage('play')" id="n-play" class="flex flex-col items-center text-red-600"><i class="fas fa-play text-lg"></i><span class="text-[9px] font-black mt-1 uppercase">Play</span></div>
-        <div onclick="showPage('wallet')" id="n-wallet" class="flex flex-col items-center text-zinc-600"><i class="fas fa-wallet text-lg"></i><span class="text-[9px] font-black mt-1 uppercase">Wallet</span></div>
-        <div onclick="showPage('top')" id="n-top" class="flex flex-col items-center text-zinc-600"><i class="fas fa-trophy text-lg"></i><span class="text-[9px] font-black mt-1 uppercase">Top</span></div>
-        <div onclick="showPage('profile')" id="n-profile" class="flex flex-col items-center text-zinc-600"><i class="fas fa-user-circle text-lg"></i><span class="text-[9px] font-black mt-1 uppercase">Profile</span></div>
+    <div class="p-5 text-center">
+        <p class="text-zinc-500 text-[10px] font-bold">ADMIN: @Dawit_Fikadu21</p>
+        <p class="text-zinc-500 text-[10px] font-bold mt-1">BOT: @world_all_gamesbot</p>
+    </div>
+
+    <nav class="nav-fixed">
+        <div class="flex flex-col items-center text-red-600">
+            <i class="fas fa-play"></i>
+            <span class="text-[9px] font-black mt-1 uppercase">Play</span>
+        </div>
+        <div class="flex flex-col items-center text-zinc-600">
+            <i class="fas fa-wallet"></i>
+            <span class="text-[9px] font-black mt-1 uppercase">Wallet</span>
+        </div>
+        <div class="flex flex-col items-center text-zinc-600">
+            <i class="fas fa-trophy"></i>
+            <span class="text-[9px] font-black mt-1 uppercase">Top</span>
+        </div>
+        <div class="flex flex-col items-center text-zinc-600">
+            <i class="fas fa-user"></i>
+            <span class="text-[9px] font-black mt-1 uppercase">Profile</span>
+        </div>
     </nav>
 
-    <script>
-        const tg = window.Telegram.WebApp;
-        tg.expand();
-        let user = tg.initDataUnsafe.user || { first_name: "Dai", photo_url: "" };
-        let db = JSON.parse(localStorage.getItem('wg_ elite_v13')) || { bal: 500.0 };
-        
-        let curM = 1.0, isRun = false, myBets = [null, null], trail = [];
-        let loop;
-
-        const canvas = document.getElementById('trail-canvas');
-        const ctx = canvas.getContext('2d');
-
-        function startEngine() {
-            curM = 1.0; isRun = true; trail = [];
-            document.getElementById('crashAlert').classList.add('hidden');
-            
-            // Smart Logic
-            let isBetting = myBets[0] || myBets[1];
-            let target = isBetting ? (1.02 + Math.random() * 0.4) : (1.5 + Math.random() * 18.5);
-
-            loop = setInterval(() => {
-                curM += 0.02;
-                document.getElementById('multiplier').innerText = curM.toFixed(2) + "x";
-                
-                let x = Math.min((curM - 1) * 30, 88); 
-                let y = Math.min((curM - 1) * 20, 78);
-                let p = document.getElementById('plane');
-                let px = (10 + x) * canvas.width / 100;
-                let py = (90 - y) * canvas.height / 100;
-                trail.push({x: px, y: py});
-                p.style.left = (10 + x) + "%"; p.style.bottom = (10 + y) + "%";
-                
-                ctx.clearRect(0,0, canvas.width, canvas.height);
-                if(trail.length > 1) {
-                    ctx.beginPath(); ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,0,0,0.6)";
-                    ctx.moveTo(trail[0].x, trail[0].y);
-                    for(let i=1; i<trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
-                    ctx.stroke();
-                }
-
-                if (curM >= target) { clearInterval(loop); crash(); }
-                updateBtns();
-            }, 80);
-        }
-
-        function crash() {
-            isRun = false;
-            document.getElementById('crashVal').innerText = curM.toFixed(2) + "x";
-            document.getElementById('crashAlert').classList.remove('hidden');
-            myBets = [null, null];
-            setTimeout(startEngine, 3000);
-        }
-
-        function handleBet(id) {
-            let amt = parseFloat(document.getElementById('a'+id).value);
-            if(!isRun && !myBets[id-1]) {
-                if(db.bal < amt) return alert("Balance የለም!");
-                db.bal -= amt; myBets[id-1] = amt;
-            } else if(isRun && myBets[id-1]) {
-                db.bal += (myBets[id-1] * curM);
-                myBets[id-1] = null;
-                alert("ተቀብለዋል!");
-            }
-            refresh();
-        }
-
-        function refresh() {
-            document.getElementById('topBal').innerText = db.bal.toFixed(2);
-            document.getElementById('wBal').innerText = db.bal.toFixed(2);
-            localStorage.setItem('wg_ elite_v13', JSON.stringify(db));
-        }
-
-        function showPage(p) {
-            document.querySelectorAll('.page').forEach(el => el.classList.remove('active-page'));
-            document.querySelectorAll('nav div').forEach(el => el.style.color = "#555");
-            document.getElementById(p+'Page').classList.add('active-page');
-            document.getElementById('n-'+p).style.color = "#ef4444";
-        }
-
-        function updateBtns() {
-            for(let i=1; i<=2; i++) {
-                let b = document.getElementById('b'+i);
-                if(isRun && myBets[i-1]) { b.innerText = "CASH OUT"; b.classList.add('btn-cash'); }
-                else if(!isRun && myBets[i-1]) { b.innerText = "WAITING"; b.classList.remove('btn-cash'); b.style.opacity = "0.5"; }
-                else { b.innerText = "BET"; b.classList.remove('btn-cash'); b.style.opacity = "1"; }
-            }
-        }
-
-        function adj(id, v) { let e = document.getElementById('a'+id); e.value = Math.max(10, parseInt(e.value) + v); }
-        function setA(id, x) { let e = document.getElementById('a'+id); e.value = (parseInt(e.value) * x); }
-
-        window.onload = () => {
-            canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
-            document.getElementById('uName').innerText = user.first_name;
-            if(user.photo_url) document.getElementById('uPic').src = user.photo_url;
-            
-            // Render 4th - 10th Winners
-            let list = document.getElementById('winnersList');
-            let etNames = ["Hana Girma", "Kaleb Efrem", "Lidiya Tekle", "Binyam Assefa", "Tigist Mulu", "Elias Kebede", "Rahel Samuel"];
-            for(let i=0; i<etNames.length; i++) {
-                list.innerHTML += `<div class="bg-zinc-900/50 p-4 rounded-xl flex justify-between border border-zinc-900">
-                    <span class="text-xs font-bold text-zinc-400">#${i+4} ${etNames[i]}</span>
-                    <span class="text-green-500 font-black text-xs">${(Math.random()*4000).toFixed(0)} ETB</span>
-                </div>`;
-            }
-            refresh(); startEngine();
-        };
-    </script>
 </body>
 </html>
